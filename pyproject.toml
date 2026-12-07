@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "local-ocr"
+version = "0.3.0"
+description = "로컬 OCR 공통 모듈 (PaddleOCR 래퍼): 이미지에서 글자, 확신도, 위치를 읽음. 외부 API 없음"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy==2.3.5",
+    "pillow==13.0.0",
+    "paddlepaddle==3.2.2",
+    "paddleocr==3.8.0",
+]
+
+[project.optional-dependencies]
+web = ["fastapi==0.165.2", "uvicorn[standard]==0.55.0", "python-multipart==0.0.34"]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[project.scripts]
+local-ocr = "local_ocr.cli:main"
+
+# 설치되는 건 재사용 모듈(local_ocr)뿐. 웹(app/)은 이 프로젝트 폴더에서 실행
+[tool.setuptools.packages.find]
+include = ["local_ocr*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+filterwarnings = ["ignore::UserWarning"]

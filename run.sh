@@ -1,0 +1,1 @@
+.venv/bin/uvicorn app.main:app --port 8100 --reload
