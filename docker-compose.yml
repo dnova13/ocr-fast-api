@@ -6,7 +6,7 @@ services:
     image: local-ocr
     container_name: local-ocr
     ports:
-      - "${PORT:-8100}:8100"
+      - "127.0.0.1:8100:8100"   # 내 컴퓨터에서만 접속
     environment:
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
     volumes:
