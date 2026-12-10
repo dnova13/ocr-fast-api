@@ -1,0 +1,18 @@
+# 실행: docker compose up -d --build   →  http://localhost:8100
+# 종료: docker compose down
+services:
+  ocr:
+    build: .
+    image: local-ocr
+    container_name: local-ocr
+    ports:
+      - "${PORT:-8100}:8100"
+    environment:
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
+    volumes:
+      - models:/root/.paddlex   # 첫 OCR 때 받은 모델 보관 (다시 받지 않음)
+    restart: unless-stopped
+
+volumes:
+  models:
+    name: local-ocr-models   # docker run 때 쓰던 볼륨과 같은 이름

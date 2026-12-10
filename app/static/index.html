@@ -109,21 +109,20 @@
 
     <div class="panel" id="panel-log">
       <div class="row" style="margin-top:0">
-        <h2>print 로그</h2>
-        <span class="subtabs" style="margin-left:auto"><button data-view="log" class="active">로그</button><button data-view="json">JSON</button></span>
+        <span class="subtabs"><button data-view="box" class="active" title="이미지 위 글자 상자 위치">상자</button><button data-view="log" title="print 로그">로그</button><button data-view="json" title="응답 JSON">JSON</button></span>
+        <span class="meta" id="viewDesc"></span>
+      </div>
+      <div id="boxArea">
+        <div class="stage"><img id="shown" alt=""><svg id="boxes"></svg></div>
+        <div class="legend"><b class="ok">■</b> 기준 이상 &nbsp; <b class="low">■</b> 기준 미만 &nbsp; 숫자 = 반환 순서 (로그 줄 번호와 같음) · 상자에 마우스를 올리면 글자와 확신도</div>
       </div>
       <pre id="log"></pre>
-      <div id="boxArea">
-      <div class="row"><h2>이미지 위 글자 상자</h2><span class="meta">상자나 로그 줄에 마우스를 올리면 서로 표시됩니다</span></div>
-      <div class="stage"><img id="shown" alt=""><svg id="boxes"></svg></div>
-      <div class="legend"><b class="ok">■</b> 기준 이상 &nbsp; <b class="low">■</b> 기준 미만 &nbsp; 숫자 = 반환 순서</div>
-      </div>
     </div>
   </section>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
-let file = null, last = null, view = "log";
+let file = null, last = null, view = "box";
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 
 fetch("/api/models").then((r) => r.json()).then((list) => {
@@ -173,12 +172,17 @@ document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("active", x === b));
   document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + b.dataset.tab));
 });
-// 로그 안의 작은 탭: 로그 / JSON
-document.querySelectorAll(".subtabs button").forEach((b) => b.onclick = () => {
-  view = b.dataset.view;
-  document.querySelectorAll(".subtabs button").forEach((x) => x.classList.toggle("active", x === b));
-  if (last) renderLog();
-});
+// 로그 안의 작은 탭: 상자 / 로그 / JSON
+const VIEW_DESC = { box: "이미지 위 글자 상자 위치", log: "print 로그 (서버 콘솔과 같음)", json: "API 응답 JSON" };
+function setView(v) {
+  view = v;
+  document.querySelectorAll(".subtabs button").forEach((x) => x.classList.toggle("active", x.dataset.view === v));
+  $("viewDesc").textContent = VIEW_DESC[v];
+  $("boxArea").style.display = v === "box" ? "block" : "none";
+  $("log").style.display = v === "box" ? "none" : "block";
+  if (last && v !== "box") renderLog();
+}
+document.querySelectorAll(".subtabs button").forEach((b) => b.onclick = () => setView(b.dataset.view));
 document.querySelectorAll(".copy").forEach((b) => b.onclick = () => {
   navigator.clipboard.writeText($(b.dataset.copy).textContent);
   b.textContent = "복사됨"; setTimeout(() => (b.textContent = "복사"), 1200);
@@ -204,9 +208,10 @@ function render() {
   $("rawStat").textContent = `${lineCount(last.raw_text)}줄`;
   const paras = last.text ? last.text.split(/\n\s*\n/).length : 0;
   $("cleanStat").textContent = `${lineCount(last.text.replace(/\n\s*\n/g, "\n"))}줄 · 문단 ${paras}개`;
-  $("boxArea").style.display = html ? "none" : "block";
-  renderLog();
+  // HTML은 상자가 없으므로 상자 탭을 숨기고 로그부터
+  document.querySelector('.subtabs button[data-view="box"]').style.display = html ? "none" : "";
   if (!html) renderBoxes();
+  setView(html && view === "box" ? "log" : view);
 }
 
 function renderLog() {
