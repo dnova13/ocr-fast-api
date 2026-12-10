@@ -2,15 +2,18 @@
 
 ## 목적
 
-- 개인 용도로 쓰는 로컬 OCR 모듈과 웹 도구.
+- 개인 용도: 사진이나 HTML을 올리면 텍스트를 뽑아 주고, 로그도 같이 본다.
 - 다른 프로젝트에서 `local_ocr`를 공통 모듈로 가져다 쓴다.
 - 외부 API(클라우드 OCR, LLM) 없이 내 컴퓨터에서만 돈다.
 
 ## 현재 상태 (2026-12-11)
 
 - `local_ocr`: `recognize`, `raw_text`, `to_text`, `format_log`, CLI
-- 웹: FastAPI, 업로드 → 텍스트 정리 탭(원본 | to_text) / 로그 탭(박스 오버레이)
-- 테스트 39개 통과, Docker(웹·CLI) 확인
+- HTML: `extract_html`, `html_to_text`, `format_html_log` (OCR 없이 태그에서 추출, 표는 탭)
+- 웹: 사진·HTML 업로드 → 탭 정리본(메인) / 원본 / 로그
+  - 사진 로그: 글자 상자 목록 + 이미지 위 박스
+  - HTML 로그: 추출한 블록 목록 (태그 + 텍스트)
+- 테스트 46개 통과 (Docker는 HTML 추가 전 버전에서만 확인)
 - 화면 캡처 이미지에서는 꽤 정확함
 
 ## 할 일 후보

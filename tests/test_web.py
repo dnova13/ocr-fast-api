@@ -27,7 +27,7 @@ def png() -> bytes:
 def test_index_page():
     r = client.get("/")
     assert r.status_code == 200
-    assert "텍스트 정리" in r.text and "print 로그" in r.text
+    assert "정리본" in r.text and "print 로그" in r.text
 
 
 def test_models():
@@ -45,7 +45,7 @@ def test_ocr_returns_log_and_texts(png, capsys):
     r = client.post("/api/ocr", files={"file": ("chart.png", png, "image/png")}, data={"min_score": "0.5"})
     assert r.status_code == 200
     d = r.json()
-    assert (d["width"], d["height"]) == (700, 120)
+    assert d["kind"] == "image" and (d["width"], d["height"]) == (700, 120)
     assert d["log"].startswith("== chart.png: 글자 ")
     assert "104" in d["log"] and any("104" in t["text"] for t in d["texts"])
     assert len(d["log"].strip().splitlines()) == len(d["texts"]) + 1  # 머리 줄 + 글자마다 한 줄

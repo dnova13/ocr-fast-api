@@ -4,10 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "local-ocr"
-version = "0.3.0"
+version = "0.4.0"
 description = "로컬 OCR 공통 모듈 (PaddleOCR 래퍼): 이미지에서 글자, 확신도, 위치를 읽음. 외부 API 없음"
 requires-python = ">=3.11"
 dependencies = [
+    "beautifulsoup4==4.15.0",
     "numpy==2.3.5",
     "pillow==13.0.0",
     "paddlepaddle==3.2.2",

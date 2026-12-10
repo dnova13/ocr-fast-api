@@ -36,12 +36,13 @@
   .subtabs button { padding: 4px 10px; font-size: 13px; background: #e5e7eb; color: #374151; border: 0; border-radius: 5px; cursor: pointer; }
   .subtabs button.active { background: #1f2937; color: #fff; }
 
-  /* 텍스트 정리: 2단 비교 */
-  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .compare h3 { font-size: 14px; margin: 0 0 4px; }
-  .compare p { font-size: 12px; color: #6b7280; margin: 0 0 8px; line-height: 1.5; }
-  .compare pre { margin: 0; background: #f9fafb; border: 1px solid #e3e6eb; border-radius: 8px; padding: 12px; font: 14px/1.7 "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 6; max-height: 600px; overflow: auto; }
-  .compare .stat { font-size: 12px; color: #6b7280; margin-top: 6px; }
+  /* 정리본 / 원본 */
+  .textview h3 { font-size: 14px; margin: 0 0 4px; }
+  .textview p { font-size: 12px; color: #6b7280; margin: 0 0 8px; line-height: 1.5; }
+  .textview pre { margin: 0; background: #f9fafb; border: 1px solid #e3e6eb; border-radius: 8px; padding: 14px; font: 15px/1.75 "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 8; max-height: 70vh; overflow: auto; }
+  .textview pre.code { font: 12px/1.6 Menlo, "D2Coding", monospace; }
+  .textview .stat { font-size: 12px; color: #6b7280; margin-top: 6px; }
+  #fileName { margin-top: 8px; font-size: 13px; color: #1d2330; overflow-wrap: anywhere; }
   .copy { float: right; font-size: 12px; background: #fff; border: 1px solid #c9ced6; border-radius: 5px; padding: 2px 8px; cursor: pointer; }
 
   /* 로그 */
@@ -62,50 +63,48 @@
   .stage text.low { fill: #dc2626; }
   .legend { font-size: 12px; color: #6b7280; margin-top: 6px; }
   .legend b.ok { color: #2563eb; } .legend b.low { color: #dc2626; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } .compare { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>local-ocr</h1><span>이미지 → OCR 글자 · 확신도 · 위치</span>
+  <h1>local-ocr</h1><span>사진 · HTML → 텍스트</span>
   <a href="/docs">API 문서</a>
 </header>
 <main>
   <section class="card">
-    <h2>이미지</h2>
-    <div id="drop">클릭하거나 이미지를 끌어다 놓으세요<br>(붙여넣기 Ctrl/⌘+V도 됨)<img id="thumb" alt=""></div>
-    <input id="file" type="file" accept="image/*" hidden>
+    <h2>파일</h2>
+    <div id="drop">클릭하거나 사진 · HTML 파일을 끌어다 놓으세요<br>(이미지 붙여넣기 Ctrl/⌘+V도 됨)<img id="thumb" alt=""><div id="fileName"></div></div>
+    <input id="file" type="file" accept="image/*,.html,.htm,text/html" hidden>
     <label for="minScore">확신도 기준 (미만이면 로그에 x, 빨간 상자)</label>
     <input id="minScore" type="number" min="0" max="1" step="0.05" value="0.5">
     <label for="model">인식 모델</label>
     <select id="model"></select>
-    <button id="run" disabled>OCR 실행</button>
+    <button id="run" disabled>텍스트 추출</button>
     <div id="error"></div>
-    <p class="hint">처음 실행이나 모델을 처음 고를 때는 모델을 불러오느라 몇 초 더 걸립니다. 로그는 서버 콘솔에도 print 됩니다.</p>
+    <p class="hint">사진은 OCR로 읽고, HTML은 OCR 없이 태그에서 바로 뽑습니다(확신도·모델 설정은 사진에만 적용).<br>처음 실행이나 모델을 처음 고를 때는 모델을 불러오느라 몇 초 더 걸립니다. 로그는 서버 콘솔에도 print 됩니다.</p>
   </section>
 
   <section class="card" id="result">
     <div class="meta" id="meta"></div>
     <nav class="tabs">
-      <button data-tab="text" class="active">텍스트 정리</button>
+      <button data-tab="text" class="active">정리본</button>
+      <button data-tab="raw">원본</button>
       <button data-tab="log">로그</button>
     </nav>
 
-    <div class="panel active" id="panel-text">
-      <div class="compare">
-        <div>
-          <h3>OCR 원본 <button class="copy" data-copy="rawText">복사</button></h3>
-          <p>OCR이 돌려준 그대로. 반환 순서대로 상자 하나를 한 줄로 이음 (raw_text)</p>
-          <pre id="rawText"></pre>
-          <div class="stat" id="rawStat"></div>
-        </div>
-        <div>
-          <h3>to_text 정리 <button class="copy" data-copy="cleanText">복사</button></h3>
-          <p>좌표로 정리: 세로로 겹치면 같은 줄, 칸 간격이 넓으면 탭, 줄 간격이 넓으면 빈 줄</p>
-          <pre id="cleanText"></pre>
-          <div class="stat" id="cleanStat"></div>
-        </div>
-      </div>
+    <div class="panel active textview" id="panel-text">
+      <h3>정리본 <button class="copy" data-copy="cleanText">복사</button></h3>
+      <p id="cleanDesc"></p>
+      <pre id="cleanText"></pre>
+      <div class="stat" id="cleanStat"></div>
+    </div>
+
+    <div class="panel textview" id="panel-raw">
+      <h3>원본 <button class="copy" data-copy="rawText">복사</button></h3>
+      <p id="rawDesc"></p>
+      <pre id="rawText"></pre>
+      <div class="stat" id="rawStat"></div>
     </div>
 
     <div class="panel" id="panel-log">
@@ -114,9 +113,11 @@
         <span class="subtabs" style="margin-left:auto"><button data-view="log" class="active">로그</button><button data-view="json">JSON</button></span>
       </div>
       <pre id="log"></pre>
+      <div id="boxArea">
       <div class="row"><h2>이미지 위 글자 상자</h2><span class="meta">상자나 로그 줄에 마우스를 올리면 서로 표시됩니다</span></div>
       <div class="stage"><img id="shown" alt=""><svg id="boxes"></svg></div>
       <div class="legend"><b class="ok">■</b> 기준 이상 &nbsp; <b class="low">■</b> 기준 미만 &nbsp; 숫자 = 반환 순서</div>
+      </div>
     </div>
   </section>
 </main>
@@ -130,11 +131,14 @@ fetch("/api/models").then((r) => r.json()).then((list) => {
     `<option value="${m.name}"${m.default ? " selected" : ""}>${m.label}${m.default ? " (기본)" : ""} — ${m.name}</option>`).join("");
 });
 
+const isHtml = (f) => f.type === "text/html" || /\.html?$/i.test(f.name || "");
 function pick(f) {
-  if (!f || !f.type.startsWith("image/")) return;
+  if (!f || !(f.type.startsWith("image/") || isHtml(f))) return;
   file = f;
-  $("thumb").src = URL.createObjectURL(f);
-  $("thumb").style.display = "block";
+  const img = f.type.startsWith("image/");
+  if (img) $("thumb").src = URL.createObjectURL(f);
+  $("thumb").style.display = img ? "block" : "none";
+  $("fileName").textContent = (img ? "🖼 " : "📄 ") + (f.name || "pasted.png");
   $("run").disabled = false;
   $("error").textContent = "";
 }
@@ -147,7 +151,7 @@ document.onpaste = (e) => { for (const it of e.clipboardData.items) if (it.type.
 
 $("run").onclick = async () => {
   if (!file) return;
-  $("run").disabled = true; $("run").textContent = "읽는 중…"; $("error").textContent = "";
+  $("run").disabled = true; $("run").textContent = "추출 중…"; $("error").textContent = "";
   const fd = new FormData();
   fd.append("file", file, file.name || "pasted.png");
   fd.append("min_score", $("minScore").value || "0.5");
@@ -160,11 +164,11 @@ $("run").onclick = async () => {
   } catch (err) {
     $("error").textContent = "오류: " + err.message;
   } finally {
-    $("run").disabled = false; $("run").textContent = "OCR 실행";
+    $("run").disabled = false; $("run").textContent = "텍스트 추출";
   }
 };
 
-// 큰 탭: 텍스트 정리 / 로그
+// 큰 탭: 정리본 / 원본 / 로그
 document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("active", x === b));
   document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + b.dataset.tab));
@@ -183,15 +187,26 @@ document.querySelectorAll(".copy").forEach((b) => b.onclick = () => {
 const lineCount = (s) => (s ? s.split("\n").length : 0);
 
 function render() {
+  const html = last.kind === "html";
   $("result").style.display = "block";
-  $("meta").textContent = `${last.name} · ${last.width}×${last.height} · ${last.seconds}초 · 상자 ${last.texts.length}개 · ${last.rec_model}`;
+  $("meta").textContent = html
+    ? `${last.name} · HTML · ${last.seconds}초 · 블록 ${last.blocks.length}개`
+    : `${last.name} · ${last.width}×${last.height} · ${last.seconds}초 · 상자 ${last.texts.length}개 · ${last.rec_model}`;
+  $("cleanDesc").textContent = html
+    ? "태그에서 바로 추출: 블록 하나 = 한 줄, 표는 행 하나 = 한 줄(칸 사이 탭), 제목·표 앞뒤 빈 줄"
+    : "좌표로 정리(to_text): 세로로 겹치면 같은 줄, 칸 간격이 넓으면 탭, 줄 간격이 넓으면 빈 줄";
+  $("rawDesc").textContent = html
+    ? "올린 HTML 소스 그대로"
+    : "OCR이 돌려준 그대로: 반환 순서대로 상자 하나를 한 줄로 이음 (raw_text)";
+  $("rawText").classList.toggle("code", html);
   $("rawText").textContent = last.raw_text;
   $("cleanText").textContent = last.text;
   $("rawStat").textContent = `${lineCount(last.raw_text)}줄`;
   const paras = last.text ? last.text.split(/\n\s*\n/).length : 0;
   $("cleanStat").textContent = `${lineCount(last.text.replace(/\n\s*\n/g, "\n"))}줄 · 문단 ${paras}개`;
+  $("boxArea").style.display = html ? "none" : "block";
   renderLog();
-  renderBoxes();
+  if (!html) renderBoxes();
 }
 
 function renderLog() {
